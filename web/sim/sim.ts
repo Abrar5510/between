@@ -61,6 +61,9 @@ const voice = $('voice') as HTMLInputElement
 let busy = false
 const announced = new Set<string>()
 
+// Every seeded household lives here; the wire's UTC instants read in it too.
+const HOUSEHOLD_TIME_ZONE = 'America/Los_Angeles'
+
 // ── the app bridge: host the view, answer its button presses ────────────────
 
 const bridge = new AppBridge(
@@ -74,7 +77,7 @@ const bridge = new AppBridge(
       platform: 'web',
       userAgent: 'between-sim',
       locale: 'en-US',
-      timeZone: 'America/Los_Angeles',
+      timeZone: HOUSEHOLD_TIME_ZONE,
     },
   },
 )
@@ -291,7 +294,10 @@ function renderWire(state: State) {
         cell(outgoing ? '→' : '←', outgoing ? 'dir' : 'dir in'),
         cell(message.peer, 'who'),
         cell(String(message.body.type ?? 'offer'), 'kind'),
-        cell(message.at.slice(11, 16), 'when'),
+        cell(
+          new Date(message.at).toLocaleTimeString('en-US', { timeZone: HOUSEHOLD_TIME_ZONE, hour: 'numeric', minute: '2-digit' }),
+          'when',
+        ),
       )
       const pre = document.createElement('pre')
       pre.textContent = JSON.stringify(message.body, null, 2)

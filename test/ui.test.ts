@@ -171,6 +171,8 @@ test('two kitchens in a browser: the cards render, the buttons negotiate, the pa
     await ahmad.locator('#calendar li', { hasText: 'you cover for park' }).waitFor({ timeout: 10_000 })
     await ahmad.locator('#ledger li', { hasText: 'even' }).first().waitFor({ timeout: 10_000 })
     assert.ok((await ahmad.locator('#wire details').count()) >= 3, 'the wire should show real traffic')
+    // sentAt is UTC on the wire; the panel reads it in the household's zone (DEMO_NOW is 9 AM Pacific).
+    assert.equal(await ahmad.locator('#wire .when').first().textContent(), '9:00 AM')
     assert.match((await ahmad.locator('#prefs').textContent()) ?? '', /Standing preferences/)
 
     // And the reset button puts the seeded morning back: transcript empty, one

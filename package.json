@@ -17,6 +17,7 @@
     "ui": "node --import tsx --test test/ui.test.ts",
     "typecheck": "tsc --noEmit",
     "schema:protocol": "tsx scripts/emit-protocol-schema.ts",
+    "bedrock:smoke": "tsx scripts/bedrock-smoke.ts",
     "build": "vite build && vite build --config vite.sim.config.ts",
     "start": "tsx src/main.ts",
     "dev": "tsx scripts/dev.ts",

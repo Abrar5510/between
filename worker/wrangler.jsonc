@@ -1,0 +1,8 @@
+{
+  "name": "between",
+  "main": "index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // between-router: tunnel between-demo → 127.0.0.1:4100 on the host machine.
+  "vpc_services": [{ "binding": "DEMO", "service_id": "01a1682d-1384-7823-9076-330512035154" }]
+}

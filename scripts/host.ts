@@ -6,6 +6,12 @@
  *                                         explicitly claim a domain
  *   DEMO_PASSCODE=secret npm run host     add HTTP Basic to /sim/* and /api/*
  *   PACE_MS=0 npm run host                snappier replies for repeat testers
+ *   TUNNEL=cloudflared npm run host       a Cloudflare quick tunnel instead:
+ *                                         no account, no interstitial, but a
+ *                                         new *.trycloudflare.com link each run
+ *   TUNNEL=worker npm run host            the stable link: the named tunnel
+ *                                         between-demo, reached privately by
+ *                                         the Worker in worker/ (deploy it once)
  *
  * A free ngrok account has one reserved domain and every tunnel grabs it, so a
  * second tunnel would fight the first. Instead both kitchens share the one
@@ -16,8 +22,8 @@
  * lives on this machine, and ngrok free shows first-time visitors a one-click
  * "Visit Site" page.
  *
- * Cloudflare quick tunnels would also work but api.trycloudflare.com is not
- * reachable from this network; ngrok is already authenticated here.
+ * ngrok stays the default because its reserved domain survives a restart; a
+ * quick tunnel's link does not, so re-send it after every restart.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -55,14 +61,28 @@ children.push(
 
 // ── the one public link ────────────────────────────────────────────────────
 
-const ngrok = spawn(
-  'ngrok',
-  ['http', routerPort, ...(process.env.NGROK_DOMAIN ? [`--url=${process.env.NGROK_DOMAIN}`] : []), '--log=stdout'],
-  { stdio: ['ignore', 'pipe', 'pipe'] },
-)
-children.push(ngrok)
+const cloudflare = process.env.TUNNEL === 'cloudflared'
+const worker = process.env.TUNNEL === 'worker'
+const workerUrl = process.env.WORKER_URL ?? 'https://between.rd5510.workers.dev'
+const tunnelName = worker ? 'between-demo' : cloudflare ? 'cloudflared' : 'ngrok'
+const tunnel = worker
+  ? spawn('npx', ['--yes', 'wrangler@4', 'tunnel', 'run', 'between-demo'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  : cloudflare
+  ? spawn('cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${routerPort}`], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  : spawn(
+      'ngrok',
+      ['http', routerPort, ...(process.env.NGROK_DOMAIN ? [`--url=${process.env.NGROK_DOMAIN}`] : []), '--log=stdout'],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+children.push(tunnel)
 
-const pattern = /url=(https:\/\/[a-z0-9.-]+\.ngrok[a-z.-]*)/
+const pattern = worker
+  ? /(Registered tunnel connection)/
+  : cloudflare
+  ? /(https:\/\/[a-z0-9-]+\.trycloudflare\.com)/
+  : /url=(https:\/\/[a-z0-9.-]+\.ngrok[a-z.-]*)/
 let announced = false
 const onLog = (chunk: Buffer) => {
   const text = chunk.toString()
@@ -70,15 +90,23 @@ const onLog = (chunk: Buffer) => {
     const found = pattern.exec(text)?.[1]
     if (found) {
       announced = true
-      announce(found)
+      announce(worker ? workerUrl : found)
     }
   }
-  if (/err=/.test(text)) console.error(`[host] ngrok: ${text.trim()}`)
+  if (/err=| ERR /.test(text)) console.error(`[host] ${tunnelName}: ${text.trim()}`)
 }
-ngrok.stdout.on('data', onLog)
-ngrok.stderr.on('data', onLog)
-ngrok.on('exit', code => {
-  if (code !== 0 && code !== null) console.error(`[host] ngrok exited (${code}) — is another ngrok tunnel already running?`)
+tunnel.stdout.on('data', onLog)
+tunnel.stderr.on('data', onLog)
+tunnel.on('error', error => console.error(`[host] could not start ${tunnelName}: ${error.message}`))
+tunnel.on('exit', code => {
+  if (code === 0 || code === null) return
+  console.error(
+    worker
+      ? `[host] the between-demo tunnel exited (${code}) — is wrangler logged in (npx wrangler whoami)?`
+      : cloudflare
+      ? `[host] cloudflared exited (${code}) — is api.trycloudflare.com reachable from this network?`
+      : `[host] ngrok exited (${code}) — is another ngrok tunnel already running?`,
+  )
 })
 
 function announce(publicUrl: string): void {
@@ -96,10 +124,14 @@ function announce(publicUrl: string): void {
     '',
     `(${publicUrl}/ opens Ahmad's kitchen; ${publicUrl}/park/sim/ is the other side.)`,
     '',
-    'First visit in a browser shows ngrok\'s "You are about to visit …" page — press',
-    '"Visit Site" once and it is remembered for that browser. Command-line calls are',
-    'not affected.',
-    '',
+    ...(tunnelName === 'ngrok'
+      ? [
+          'First visit in a browser shows ngrok\'s "You are about to visit …" page — press',
+          '"Visit Site" once and it is remembered for that browser. Command-line calls are',
+          'not affected.',
+          '',
+        ]
+      : []),
     'Type (or speak) into one kitchen: "I can\'t take Maya to soccer on Thursday.',
     'Can you sort it out?" — then, once the card appears, press Yes, agree. The other',
     'kitchen speaks up on its own: ask it what is being asked ("What\'s the news about',

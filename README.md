@@ -142,8 +142,18 @@ The script prints these links and writes them, together with reset commands, to
 `data/hosted-links.txt` for inclusion in the submission's testing instructions. The deployment
 runs on the host machine, which must remain powered on with the terminal open throughout the
 judging period. On first visit, ngrok's free tier displays an interstitial page that requires
-one click; command-line requests are unaffected. A named Cloudflare tunnel on a custom domain
-avoids the interstitial.
+one click; command-line requests are unaffected.
+
+The judging deployment avoids both the interstitial and a changing link. A Cloudflare Worker
+([`worker/`](worker/index.ts)) serves the stable URL <https://between.rd5510.workers.dev> and
+forwards every request through a Workers VPC service binding to the named tunnel
+`between-demo`, which reaches the router on the host machine privately. The households
+themselves still run on the host machine:
+
+```sh
+npx wrangler deploy --config worker/wrangler.jsonc   # once
+TUNNEL=worker npm run host                           # households, router and the named tunnel
+```
 
 ## Implementation status
 

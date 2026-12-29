@@ -23,9 +23,9 @@ The normative wire description is [SPEC.md](./SPEC.md). A machine-readable
 
 ## Installation
 
+The package is not on the npm registry yet; install it from the repository:
+
 ```sh
-npm install between-protocol
-# or directly from the repository:
 npm install git+https://github.com/Abrar5510/between-protocol.git
 ```
 

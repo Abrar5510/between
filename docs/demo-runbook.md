@@ -17,7 +17,7 @@ demonstration for judges. The target running time is 2 minutes 40 seconds; the l
 
 - A Mac with Node.js 24 or later, Chrome and a screen recorder (QuickTime, or Screen Studio for
   zoom effects).
-- The repository checked out at `/Volumes/Transend/amadev`.
+- A local clone of this repository.
 - Approximately 30 minutes: 10 for setup, 15 for two or three takes and 5 for selection.
 
 ## 2. Preparation
@@ -25,7 +25,7 @@ demonstration for judges. The target running time is 2 minutes 40 seconds; the l
 Perform the following once per recording session:
 
 ```sh
-cd /Volumes/Transend/amadev
+cd between
 git pull
 npm install
 npm run build

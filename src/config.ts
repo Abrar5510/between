@@ -12,7 +12,7 @@ export const HOUSEHOLDS = {
 export const HOUSEHOLD_IDS = Object.keys(HOUSEHOLDS) as HouseholdId[]
 
 export function isHouseholdId(value: string | undefined): value is HouseholdId {
-  return value !== undefined && value in HOUSEHOLDS
+  return value !== undefined && Object.hasOwn(HOUSEHOLDS, value)
 }
 
 /** "the Parks" / "Park" for any id we know, fall back to the raw id. */
